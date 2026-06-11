@@ -29,9 +29,14 @@ trait QueryCacheable
     {
         /** @var \Illuminate\Database\Eloquent\Model $this */
         if (isset(static::$flushCacheOnUpdate) && static::$flushCacheOnUpdate) {
-            static::observe(
-                static::getFlushQueryCacheObserver()
-            );
+            // Laravel 13 forbids instantiating a model while it is booting and
+            // Model::observe() creates an instance, so defer the registration
+            // until the model has finished booting.
+            static::registerModelEvent('booted', function () {
+                static::observe(
+                    static::getFlushQueryCacheObserver()
+                );
+            });
         }
     }
 
